@@ -1,8 +1,8 @@
-b37b9b6021a0f8f388ce1f147ce13ead *DESCRIPTION
+ad15e26d8ce618d0bd889c1d93778945 *DESCRIPTION
 5157e0e2ac4f4e50538e7462a7b08883 *LICENSE
 97b009d813e4052092960ca6e68858a3 *LICENSE.note
 9e74c90f6dd85eadcac9e1bd6c82ce2c *NAMESPACE
-4daea7067ddcf16afef6bf2ce008c0a4 *NEWS.md
+c6df9c6161d656b63f33bd7aaa453916 *NEWS.md
 244f27ffd49c23a0a13d095df75f0f3a *R/aaa.R
 b24f1950ffa0fe386a2b5f2070c4cd16 *R/backports.R
 e0001e89ed6f3e6612325fbb9b7ad0b9 *R/classic_style.R
@@ -10,8 +10,8 @@ f2adedeffeb3791bda5b488897d1b8a0 *R/cpp11.R
 3f353d22cc550cbfae4073b382713ea7 *R/element_marquee.R
 2d394119546deb706875bfdce4284fd4 *R/geom_marquee.R
 a44d57c4a9a498e2e4a9e62046bf5ade *R/glue.R
-4cd7efecbae77fa3a04375b00e4adf66 *R/grob.R
-548979252dc0083d2c037b84ddf62b10 *R/guide_marquee.R
+131181f1b6cd763d13f0584af47d2cf2 *R/grob.R
+8d5276445762cd67d79888f3f249b24d *R/guide_marquee.R
 54de50cb24d7ee03dd825932d7e28c31 *R/images.R
 c80a9eb1427c585807cecf618b6f3870 *R/import-standalone-obj-type.R
 41f89f1a2319b6cf1659080d047cd95e *R/import-standalone-types-check.R
@@ -27,7 +27,7 @@ a60474ced2ed6615531e5626766f231e *R/zzz.R
 3bfc4dd8475339c9e44e1e7051041b59 *build/vignette.rds
 a1124bf024c48fe458ed5b6c3a56034b *inst/doc/marquee.R
 55fc02e889d9b25f1f30897945b1676f *inst/doc/marquee.Rmd
-f7e1efc8015893eef1e840fd22465026 *inst/doc/marquee.html
+c605bbe55e1eb57976bbe991fcb9aea9 *inst/doc/marquee.html
 b110c06c6e2c3a8eb3e26f722e6642a2 *inst/doc/marquee_style.R
 110842cb1befd66772eaa184b2b80e45 *inst/doc/marquee_style.Rmd
 4560f1f4d7f282adb6c84d9a94785c9b *inst/doc/marquee_style.html
@@ -38,7 +38,7 @@ c45e727da5c926c6141d8353c0d02ab4 *inst/doc/marquee_syntax.Rmd
 da4f5536f6863286d07045907e5df188 *man/GuideMarquee.Rd
 ee37cfec2595bc139ebf5d1c64d991b6 *man/classic_style.Rd
 8616e5643c40d23fb293634129fc1ad4 *man/element_marquee.Rd
-11d723384898c564cea60dc85fe59aa5 *man/figures/README-unnamed-chunk-2-1.png
+50b7e165a1db3d57e74ac45d341ac4f3 *man/figures/README-unnamed-chunk-2-1.png
 391f696f961e28914508628a7af31b74 *man/figures/lifecycle-deprecated.svg
 691b1eb2aec9e1bec96b79d11ba5e631 *man/figures/lifecycle-experimental.svg
 ed42e3fbd7cc30bc6ca8fa9b658e24a8 *man/figures/lifecycle-stable.svg
@@ -57,7 +57,7 @@ f603e4faa7477d31f86de127f7316c68 *man/style_helpers.Rd
 c14e19a988e8a7dc44d9e10fd4a95300 *man/style_set.Rd
 72cf4f92aba69d0b60c3e2f792801d7f *src/colors.h
 2cf4f0cf2cd52577ad8d78ee72ac5320 *src/cpp11.cpp
-ae74053d68937cf044280697ca00aebf *src/marquee.cpp
+83cf5dcea20eddf4eae14837262e036e *src/marquee.cpp
 a821953757c5dc1b1a9cae191ccd04f9 *src/md4c.c
 bcd87467504037d059ccf8550a153f04 *src/md4c.h
 584131fd87a2c00744c32b63effe49ce *src/named_entities.h
