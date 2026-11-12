@@ -261,6 +261,7 @@ static int enter_block_callback(MD_BLOCKTYPE type, void* detail, void* userdata)
   case MD_BLOCK_CODE:     push_info(ud, "cb", true); break;
   case MD_BLOCK_P:        push_info(ud, "p", true); break;
   case MD_BLOCK_QUOTE:    push_info(ud, "qb", true); break;
+  case MD_BLOCK_CUSTOM:   push_info(ud, std::string(((MD_BLOCK_CUSTOM_DETAIL *) detail)->cls, ((MD_BLOCK_CUSTOM_DETAIL *) detail)->size), true); break;
   case MD_BLOCK_HTML:
   case MD_BLOCK_TABLE:
   case MD_BLOCK_THEAD:
@@ -291,6 +292,7 @@ static int leave_block_callback(MD_BLOCKTYPE type, void* detail, void* userdata)
   case MD_BLOCK_CODE:     pop_info(ud, "cb", true); break;
   case MD_BLOCK_P:        pop_info(ud, "p", true); break;
   case MD_BLOCK_QUOTE:    pop_info(ud, "qb", true); break;
+  case MD_BLOCK_CUSTOM:   pop_info(ud, std::string(((MD_BLOCK_CUSTOM_DETAIL *) detail)->cls, ((MD_BLOCK_CUSTOM_DETAIL *) detail)->size), true); break;
   case MD_BLOCK_HTML:
   case MD_BLOCK_TABLE:
   case MD_BLOCK_THEAD:
@@ -326,9 +328,9 @@ static int enter_span_callback(MD_SPANTYPE type, void* detail, void* userdata) {
   case MD_SPAN_U:                 push_info(ud, "u"); break;
   case MD_SPAN_DEL:               push_info(ud, "del"); break;
   case MD_SPAN_CUSTOM:            push_info(ud, std::string(((MD_SPAN_CUSTOM_DETAIL *) detail)->cls, ((MD_SPAN_CUSTOM_DETAIL *) detail)->size)); break;
+  case MD_SPAN_LATEXMATH:         push_info(ud, "eq"); break;
+  case MD_SPAN_LATEXMATH_DISPLAY: push_info(ud, "eqd"); break;
   case MD_SPAN_IMG:               // Will never end here
-  case MD_SPAN_LATEXMATH:
-  case MD_SPAN_LATEXMATH_DISPLAY:
   case MD_SPAN_WIKILINK:          return 0;
   }
 
@@ -355,8 +357,8 @@ static int leave_span_callback(MD_SPANTYPE type, void* detail, void* userdata) {
   case MD_SPAN_DEL:               pop_info(ud, "del"); break;
   case MD_SPAN_CUSTOM:            pop_info(ud, std::string(((MD_SPAN_CUSTOM_DETAIL *) detail)->cls, ((MD_SPAN_CUSTOM_DETAIL *) detail)->size)); break;
   case MD_SPAN_IMG:               pop_info(ud, "img"); break;
-  case MD_SPAN_LATEXMATH:
-  case MD_SPAN_LATEXMATH_DISPLAY:
+  case MD_SPAN_LATEXMATH:         pop_info(ud, "eq"); break;
+  case MD_SPAN_LATEXMATH_DISPLAY: pop_info(ud, "eqd"); break;
   case MD_SPAN_WIKILINK:          return 0;
   }
 
@@ -401,10 +403,14 @@ cpp11::writable::list marquee_c(cpp11::strings text, cpp11::list_of<cpp11::list>
   std::vector<double> rem_size;
   for (R_xlen_t i = 0; i < text.size(); ++i) {
     userdata.current_id = i + 1;
-    marquee_parser.flags = ignore_html[i] ? MD_FLAG_STRIKETHROUGH | MD_FLAG_UNDERLINE : MD_FLAG_NOHTML | MD_FLAG_STRIKETHROUGH | MD_FLAG_UNDERLINE;
+    marquee_parser.flags = (ignore_html[i] ? MD_FLAG_STRIKETHROUGH | MD_FLAG_UNDERLINE : MD_FLAG_NOHTML | MD_FLAG_STRIKETHROUGH | MD_FLAG_UNDERLINE) | MD_FLAG_LATEXMATHSPANS;
     userdata.style_stack = std::stack<cpp11::list>();
     if (i != 0) userdata.defined_styles = create_style_map(styles[i]);
-    userdata.style_stack.push(userdata.defined_styles.find("base")->second);
+    auto base_style = userdata.defined_styles.find("base");
+    if (base_style == userdata.defined_styles.end()) {
+      cpp11::stop("Style set must contain a `base` style");
+    }
+    userdata.style_stack.push(base_style->second);
     rem_size.push_back(REAL(userdata.style_stack.top()[0])[0]);
 
     std::string str(text[i]);
@@ -511,6 +517,9 @@ cpp11::writable::list place_bullets(cpp11::strings type, cpp11::integers indent,
         n_ind++;
       }
     }
+    if (bullets[i].size() == 0) {
+      cpp11::stop("Bullet style must contain at least one bullet");
+    }
     cpp11::r_string ul_bullet = bullets[i][n_ind % bullets[i].size()];
 
     stretch_start.push_back(i);
@@ -533,8 +542,11 @@ cpp11::writable::list place_bullets(cpp11::strings type, cpp11::integers indent,
         // Find the first non-empty line for bullet placement
         if (string_is_empty[j]) {
           j++;
-          while (string_is_empty[j] && indent[j] > ind + 1) {
+          while (j < type.size() && string_is_empty[j] && indent[j] > ind + 1) {
             j++;
+          }
+          if (j >= type.size()) {
+            j = type.size() - 1;
           }
         }
         placement.push_back(j + 1);

@@ -116,7 +116,7 @@ ggplot(mtcars) + aes(disp, mpg, label = cars) +
 
 ## -----------------------------------------------------------------------------
 md_text_fig <-
-"# Lorem Ipsum ![](https://cran.r-project.org/Rlogo.svg)
+"# Lorem Ipsum ![](Rlogo.svg)
 Lorem ipsum dolor {.red sit amet, *consectetur* adipiscing elit, sed do} eiusmod tempor
 incididunt ut labore et dolore magna **aliqua**. Ut enim ad minim {#2af veniam}, quis nostrud
 exercitation ul lamcolaboris nisi ut aliquip ex ea commodo _consequat_. Duis aute irure dolor
@@ -130,7 +130,7 @@ grid.draw(marquee_grob(md_text_fig, classic_style()))
 md_text_fig2 <-
 "# Lorem Ipsum
 
-![](https://cran.r-project.org/Rlogo.svg)
+![](Rlogo.svg)
 
 Lorem ipsum dolor {.red sit amet, *consectetur* adipiscing elit, sed do} eiusmod tempor
 incididunt ut labore et dolore magna **aliqua**. Ut enim ad minim {#2af veniam}, quis nostrud

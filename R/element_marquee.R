@@ -10,6 +10,15 @@
 #' small shifts in the visuals when going from `element_text()` to
 #' `element_marquee()` as size reporting may differ between the two elements.
 #'
+#' If a margin is set on the element it replaces any padding on the body tag
+#' of the style, so a base-level padding in the style has no effect in this
+#' context. Note also that in [classic_style()] the paragraph (`p`) and list
+#' item (`li`) tags set their own padding explicitly, so base-level padding
+#' only reaches the body (and a few header tags), not individual paragraphs.
+#' To control spacing between paragraphs, modify the paragraph style directly,
+#' e.g. `modify_style(style, "p", padding = trbl(bottom = em(1)))` (the same
+#' applies to margins).
+#'
 #' @note grid, which marquee, ggplot2, etc are build upon contains a bug that
 #' means that the height of a grob is calculated before the grob knows it's
 #' width. The result of this is that if the width of an `element_marquee()` is
@@ -42,7 +51,7 @@
 #'   geom_point(aes(mpg, disp)) +
 #'   labs(title = "A {.red *marquee*} title\n* Look at this bullet list\n\n* great, huh?") +
 #'   theme_gray(base_size = 6) +
-#'   theme(title = element_marquee())
+#'   theme(plot.title = element_marquee())
 #'
 #' plot(p)
 #'
@@ -54,7 +63,7 @@
 #' ![](p)
 #'
 #' What more could you _possibly_ want?") +
-#'   theme(title = element_marquee())
+#'   theme(plot.title = element_marquee())
 #'
 element_marquee <- function(
   family = NULL,
@@ -88,6 +97,21 @@ element_marquee <- function(
       i = "Results may be unexpected or may change in future versions of ggplot2."
     ))
   }
+  if (!is.null(element_env$s7_class)) {
+    return(element_env$s7_class(
+      family = family,
+      colour = colour,
+      size = size,
+      hjust = hjust,
+      vjust = vjust,
+      angle = angle,
+      lineheight = lineheight,
+      margin = margin,
+      style = style,
+      width = width,
+      inherit.blank = inherit.blank
+    ))
+  }
   structure(
     list(
       family = family,
@@ -103,6 +127,80 @@ element_marquee <- function(
       inherit.blank = inherit.blank
     ),
     class = c("element_marquee", "element_text", "element")
+  )
+}
+
+element_env <- new_environment(list(s7_class = NULL))
+
+# From ggplot2 4.0.0 theme elements are S7 classes. For inheritance to work
+# correctly (e.g. `title` passing its class on to `plot.title`), element_marquee
+# must be a proper S7 subclass of ggplot2::element_text (#97). On older ggplot2
+# versions we fall back to the S3 implementation above.
+make_element_marquee_s7 <- function() {
+  element_env$s7_class <- S7::new_class(
+    "element_marquee",
+    package = "marquee",
+    parent = ggplot2::element_text,
+    properties = list(
+      style = S7::class_any,
+      width = S7::class_any
+    ),
+    constructor = function(
+      family = NULL,
+      colour = NULL,
+      size = NULL,
+      hjust = NULL,
+      vjust = NULL,
+      angle = NULL,
+      lineheight = NULL,
+      margin = NULL,
+      style = NULL,
+      width = NULL,
+      inherit.blank = FALSE
+    ) {
+      if (!ggplot2::is_margin(margin) && !is.null(margin)) {
+        margin <- utils::getFromNamespace("as_margin", "ggplot2")(margin)
+        cli::cli_warn(
+          "The {.arg margin} argument should be constructed using the \\
+          {.fn margin} function."
+        )
+      }
+      obj <- S7::new_object(
+        S7::S7_object(),
+        family = family,
+        face = NULL,
+        colour = colour,
+        size = size,
+        hjust = hjust,
+        vjust = vjust,
+        angle = angle,
+        lineheight = lineheight,
+        margin = margin,
+        debug = NULL,
+        inherit.blank = inherit.blank,
+        italic = NA_character_,
+        fontweight = NA_real_,
+        fontwidth = NA_real_,
+        style = style,
+        width = width
+      )
+      # ggplot2's own element constructors add the plain S3 aliases to the
+      # class vector like this; they are needed for inheritance and S3
+      # dispatch (e.g. element_grob) to work
+      class(obj) <- union(
+        union(
+          c(
+            "marquee::element_marquee",
+            "element_marquee",
+            "ggplot2::element_text",
+            "element_text"
+          ),
+          class(obj)
+        ),
+        "element"
+      )
+      obj
+    }
   )
 }
 
@@ -155,16 +253,42 @@ element_grob.element_marquee <- function(
   style <- modify_style(
     style,
     "base",
-    family = family %||% element$family %||% style$base$family %||% "",
-    color = colour %||% element$colour %||% style$base$color %||% "black",
-    size = size %||% element$size %||% style$base$size %||% 12,
+    family = family %||% element$family %||% style[[1]]$base$family %||% "",
+    color = colour %||% element$colour %||% style[[1]]$base$color %||% "black",
+    size = size %||% element$size %||% style[[1]]$base$size %||% 12,
     lineheight = lineheight %||%
       element$lineheight %||%
-      style$base$lineheight %||%
+      style[[1]]$base$lineheight %||%
       1
   )
   margin <- margin %||% element$margin
   angle <- (angle %||% element$angle %||% 0) %% 360
+
+  # Mirror element_text behaviour: hjust also controls the alignment of
+  # multi-line text, unless the style sets an explicit alignment
+  if (identical(style[[1]]$base$align, "auto")) {
+    hjust_val <- hjust %||% element$hjust
+    align <- if (is.character(hjust_val)) {
+      switch(
+        hjust_val[1],
+        left = "left",
+        center = "center",
+        right = "right",
+        NULL
+      )
+    } else if (is.numeric(hjust_val)) {
+      if (hjust_val[1] == 0) {
+        "left"
+      } else if (hjust_val[1] == 0.5) {
+        "center"
+      } else if (hjust_val[1] == 1) {
+        "right"
+      }
+    }
+    if (!is.null(align)) {
+      style <- modify_style(style, "base", align = align)
+    }
+  }
 
   # Make sure margin doesn't rotate with element as that is how it works for element_text
   new_margin_x <- margin_x
@@ -238,7 +362,31 @@ on_load({
   )
   if (requireNamespace("ggplot2", quietly = TRUE)) {
     if (S7::S7_inherits(ggplot2::element_text)) {
+      make_element_marquee_s7()
       merge_element <- ggplot2::merge_element
+      # ggplot2's own method tries to fill all empty props of new from old,
+      # which fails for the style and width props that a plain element_text
+      # doesn't have
+      S7::method(
+        merge_element,
+        list(element_env$s7_class, S7::class_any)
+      ) <- function(new, old, ...) {
+        idx <- lengths(S7::props(new)) == 0
+        idx <- names(idx[idx])
+        old_names <- if (S7::S7_inherits(old)) {
+          S7::prop_names(old)
+        } else {
+          names(unclass(old))
+        }
+        idx <- intersect(idx, old_names)
+        if (S7::S7_inherits(old)) {
+          S7::props(new)[idx] <- S7::props(old, idx)
+        } else {
+          S7::props(new)[idx] <- unclass(old)[idx]
+        }
+        new
+      }
+      # Support merging legacy S3 element_marquee objects
       S7::method(
         merge_element,
         list(ggplot2::element_text, S7::new_S3_class("element_marquee"))
@@ -280,33 +428,41 @@ on_load({
 #'   marquefy_theme(theme_gray())
 #'
 marquefy_theme <- function(theme) {
-  theme[] <- lapply(theme, function(elem) {
-    if (!inherits(elem, "element_text")) {
-      return(elem)
-    }
-    style <- classic_style()
-    if (!is.null(elem$face)) {
-      if (elem$face %in% c("italic", "bold.italic")) {
-        style <- modify_style(style, "base", italic = TRUE)
+  theme[] <- Map(
+    function(elem, name) {
+      if (!inherits(elem, "element_text")) {
+        return(elem)
       }
-      if (elem$face %in% c("bold", "bold.italic")) {
-        style <- modify_style(style, "base", weight = "bold")
+      # Only set style when the face requires one, and width on the root text
+      # element, so that a later theme() call on a parent element can still
+      # propagate these fields to this element
+      style <- NULL
+      if (!is.null(elem$face)) {
+        style <- classic_style()
+        if (elem$face %in% c("italic", "bold.italic")) {
+          style <- modify_style(style, "base", italic = TRUE)
+        }
+        if (elem$face %in% c("bold", "bold.italic")) {
+          style <- modify_style(style, "base", weight = "bold")
+        }
       }
-    }
-    element_marquee(
-      family = elem$family,
-      colour = elem$colour,
-      size = elem$size,
-      hjust = elem$hjust,
-      vjust = elem$vjust,
-      angle = elem$angle,
-      lineheight = elem$lineheight,
-      margin = elem$margin,
-      style = style,
-      width = NA,
-      inherit.blank = elem$inherit.blank
-    )
-  })
+      element_marquee(
+        family = elem$family,
+        colour = elem$colour,
+        size = elem$size,
+        hjust = elem$hjust,
+        vjust = elem$vjust,
+        angle = elem$angle,
+        lineheight = elem$lineheight,
+        margin = elem$margin,
+        style = style,
+        width = if (name == "text") NA else NULL,
+        inherit.blank = elem$inherit.blank
+      )
+    },
+    theme,
+    names(theme)
+  )
   theme
 }
 
