@@ -11,6 +11,7 @@ style(
   italic = NULL,
   width = NULL,
   features = NULL,
+  variation = NULL,
   size = NULL,
   color = NULL,
   lineheight = NULL,
@@ -18,6 +19,7 @@ style(
   tracking = NULL,
   indent = NULL,
   hanging = NULL,
+  marker_width = NULL,
   margin = NULL,
   padding = NULL,
   background = NULL,
@@ -33,9 +35,13 @@ style(
   bullets = NULL,
   underline = NULL,
   strikethrough = NULL,
+  emphasis = NULL,
   baseline = NULL,
   img_asp = NULL,
   text_direction = NULL,
+  mixed = NULL,
+  kinsoku = NULL,
+  kinsoku_style = NULL,
   border_size = deprecated()
 )
 
@@ -45,6 +51,7 @@ base_style(
   italic = FALSE,
   width = "normal",
   features = systemfonts::font_feature(),
+  variation = systemfonts::font_variation(),
   size = 12,
   color = "black",
   lineheight = 1.6,
@@ -52,6 +59,7 @@ base_style(
   tracking = 0,
   indent = 0,
   hanging = 0,
+  marker_width = "auto",
   margin = trbl(0, 0, rem(1)),
   padding = trbl(0),
   background = NA,
@@ -67,9 +75,13 @@ base_style(
   bullets = marquee_bullets,
   underline = FALSE,
   strikethrough = FALSE,
+  emphasis = NA_character_,
   baseline = 0,
   img_asp = 1.65,
   text_direction = "auto",
+  mixed = "rotate",
+  kinsoku = "strict",
+  kinsoku_style = "hang",
   border_size = deprecated()
 )
 }
@@ -91,6 +103,11 @@ base_style(
 
 \item{features}{A \link[systemfonts:font_feature]{font_feature} object specifying
 any OpenType font features to apply to the font}
+
+\item{variation}{A \link[systemfonts:font_variation]{font_variation} object
+specifying the coordinates on the variable font axes to use. Settings here
+take precedence over the corresponding \code{weight}, \code{italic}, and \code{width}
+settings during shaping and rendering}
 
 \item{size}{The size of the font in points. Can be \code{\link[=relative]{relative()}} or \code{\link[=em]{em()}} in
 which case it is based on the parent font size (for \code{size} these are
@@ -119,6 +136,14 @@ measured in points. Can be \code{\link[=relative]{relative()}} in which case it 
 parent hanging, \code{\link[=em]{em()}} in which case it is based on the font size in this
 style, or \code{\link[=rem]{rem()}} in which case it is based on the font size of the body
 element.}
+
+\item{marker_width}{How much space to reserve for list markers so they
+never overlap the first line: \code{"auto"} (the default) reserves the width of
+the widest marker in the list uniformly for all items, \code{"natural"}
+reserves each item's own marker width (ragged first lines), and a number
+or \code{\link[grid:unit]{grid::unit()}} reserves that fixed width uniformly (like a label
+length). The reservation raises \code{indent} and \code{hanging} as needed, so all
+lines stay aligned.}
 
 \item{margin}{The margin around the element, given as a call to \code{\link[=trbl]{trbl()}}.
 Margin refers to the area outside the box that text is placed in. If the
@@ -166,6 +191,18 @@ outer corner at a join) if \code{outline_join = "mitre"}.}
 
 \item{strikethrough}{Should text be strikethrough}
 
+\item{emphasis}{A single character used as an emphasis mark (kenten/boten),
+drawn beside every glyph in the span (to the right of the column in
+vertical text, above the line in horizontal text), or \code{NA} for no mark.
+Traditional Japanese typesetting uses emphasis marks instead of italics.
+Common marks to copy-paste:
+\ifelse{latex}{\out{These glyphs cannot be typeset in a PDF manual, so
+their code points are given instead: U+25CF (black circle, the most
+common), U+25CB, U+25CE, U+25B2, U+25B3, U+25A0, U+25A1, U+2605, U+2606,
+U+30FB, U+FE45 (sesame dot), and U+203B (common in Korean texts)}}{`"●"`
+(the most common), `"○"`, `"◎"`, `"▲"`, `"△"`, `"■"`, `"□"`, `"★"`,
+`"☆"`, `"・"`, `"﹅"` (sesame dot), and `"※"` (common in Korean texts)}}
+
 \item{baseline}{The baseline shift to apply to the text}
 
 \item{img_asp}{The default aspect ratio for block level images if not
@@ -173,11 +210,34 @@ provided by the image itself}
 
 \item{text_direction}{The directional flow of the text. Either \code{"auto"} to
 let it be determined by the content of the text, or \code{"ltr"}/\code{"rtl"} to
-hard-code it to either left-to-right or right-to-left. This setting will not
-change the order of glyphs within a span of text, but rather whether
-consequtive blocks of text are laid out left-to-right or right-to-left. It
-also affects to which side indentation is applied as well as the meaning of
-\code{"auto"}, and \code{"justified-auto"} aligment.}
+hard-code it to either left-to-right or right-to-left. Vertical text is
+requested with \code{"ttb"} (top-to-bottom columns, as used in e.g. Japanese and
+traditional Chinese typesetting) or \code{"ttb-ltr"} (top-to-bottom columns with
+left-to-right column and block order, as used in traditional Mongolian
+typesetting). This
+setting will not change the order of glyphs within a span of text, but
+rather how consequtive lines/columns of text are laid out. It also affects
+to which side indentation is applied as well as the meaning of \code{"auto"},
+and \code{"justified-auto"} aligment.}
+
+\item{mixed}{How horizontal-only runs (e.g. Latin script or digits) are set
+inside vertical text. One of \code{"rotate"} (set horizontally and rotate the run
+90 degrees), \code{"upright"} (set upright using the font's \code{vert}/\code{vrt2} glyph
+substitutions, falling back to \code{"rotate"}), \code{"tate"} (tate-chu-yoko: digit
+runs of up to 4 digits are set horizontally within the column), \code{"tate2"}
+or \code{"tate3"} (like \code{"tate"} but capping digit runs at 2 or 3 digits,
+respectively), \code{"combine"} (generalised tate-chu-yoko for any run of up to
+4 characters), \code{"combine2"} or \code{"combine3"} (like \code{"combine"} but capping
+runs at 2 or 3 characters), or \code{"sideways"} (set the whole string
+horizontally and rotate it). Ignored for horizontal text.}
+
+\item{kinsoku}{The strictness of CJK line break prohibition rules. One of
+\code{"strict"}, \code{"loose"}, or \code{"none"}.}
+
+\item{kinsoku_style}{How kinsoku violations are resolved when a line is
+forced past the last valid break point. One of \code{"hang"} (offending
+punctuation hangs past the line end), \code{"push-out"} (move to next line and
+expand spacing), or \code{"push-in"} (compress spacing to fit it on the line).}
 
 \item{border_size}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{border_width}
 instead}

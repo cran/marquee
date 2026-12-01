@@ -7,6 +7,7 @@ version_unavailable <- function(min_version) {
 }
 
 glyphFont <- version_unavailable("4.3.0")
+glyphFontVariation <- version_unavailable("4.6.0")
 glyphFontList <- version_unavailable("4.3.0")
 glyphInfo <- version_unavailable("4.3.0")
 glyphAnchor <- version_unavailable("4.3.0")
@@ -35,8 +36,17 @@ on_load({
   if ("glyphFontList" %in% getNamespaceExports("grDevices")) {
     glyphFontList <- grDevices::glyphFontList
   }
+  if ("glyphFontVariation" %in% getNamespaceExports("grDevices")) {
+    glyphFontVariation <- grDevices::glyphFontVariation
+  }
   if ("glyphInfo" %in% getNamespaceExports("grDevices")) {
     glyphInfo <- grDevices::glyphInfo
+    # The `rot` argument was added to glyphInfo() after R 4.4; drop it on
+    # older versions (rotated glyphs are simply not supported there)
+    if (!"rot" %in% names(formals(glyphInfo))) {
+      glyphInfo_no_rot <- glyphInfo
+      glyphInfo <- function(..., rot = 0) glyphInfo_no_rot(...)
+    }
   }
   if ("glyphAnchor" %in% getNamespaceExports("grDevices")) {
     glyphAnchor <- grDevices::glyphAnchor
